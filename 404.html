@@ -911,7 +911,7 @@ function verFinal(){const P=progreso();const {n,g}=who();const ok=P.fin>=APRUEBA
   if(SES&&ok)enviarPractica(lastRec);
   show('rCert',ok);show('rSig',false);show('rRepl',false);show('rRep',false);show('res');}
 let cur=0;
-function intro(i){const {n}=who();if(!n){toast('Escriba primero el nombre del estudiante');$('nom').focus();return;}
+function intro(i){if(!puedePracticar())return;const {n}=who();if(!n){toast('Escriba primero el nombre del estudiante');$('nom').focus();return;}
   cur=i;if(i<0){startLibre();return;}const e=EJ[i];$('iT').textContent=`${i+1}. ${e.t}`;$('iD').textContent=(RUTA[e.id]?`Recorrido de ${RUTA[e.id].length} puntos de control (unos ${Math.round(rutaLen(e.id)/10)*10} m por la bodega): los azules se pasan sin carga y los ámbar con la carga. `:'')+e.d+` Nivel: ${LV[nivel].n}.`;$('iTips').innerHTML=e.tips.map(t=>`<li>${esc(t)}</li>`).join('');
   show('dIntro');}
 let QS=null;
@@ -925,7 +925,7 @@ $('qSig').onclick=()=>{if(QS.i<QS.q.length-1){QS.i++;quizShow();}else{show('quiz
 function start(){show('dIntro',false);const e=EJ[cur];setup(e.id);ex.teo=QS?`${QS.ok}/${QS.q.length}`:'';show('inicio',false);show('bInicio');
   if(e.id==='insp'){mode='insp';inspStart();return;}
   ex.tt=`${cur+1}. ${e.t}`;playUI(ex.tt,(RUTA[e.id]?'Haga el recorrido por los puntos numerados (azules sin carga, ámbar con la carga). ':'')+e.d);toast('Para arrancar: cinturón, llave, bocina y quitar el freno de parqueo');}
-function startLibre(){setup('libre');show('inicio',false);show('bInicio');playUI('Práctica libre','Toda la bodega sin calificación: estantería, camión, rampa, conos y peatón. Las faltas solo se avisan.');}
+function startLibre(){if(!puedePracticar())return;setup('libre');show('inicio',false);show('bInicio');playUI('Práctica libre','Toda la bodega sin calificación: estantería, camión, rampa, conos y peatón. Las faltas solo se avisan.');}
 function playUI(t,d){mode='play';view=0;$('vN').textContent=VN[0];$('objT').textContent=t;$('objD').textContent=d;$('ttl').classList.toggle('min',innerWidth<700);show('hud');show('tc',true);$('tc').classList.toggle('pc',!coarse);hud();updBtns();}
 $('ttl').onclick=()=>$('ttl').classList.toggle('min');
 function toInicio(){mode='inicio';for(const id of ['hud','tc','res','cert','insp','dIntro','doc','quiz','repBar'])show(id,false);show('inicio');show('bInicio',false);setup('inicio');ex=null;lista();}
@@ -1060,7 +1060,7 @@ function heroOnline(){
   for(const id of ['nom','gru'])$(id).closest?'':'';
   const showLocal=!SES;
   for(const el of [$('nom'),$('gru'),...h.querySelectorAll('label')].filter(Boolean)){if(el.textContent==='Nivel')continue;if(el.tagName==='LABEL'&&el.textContent==='Nivel')continue;}
-  [$('nom'),$('gru')].forEach(i=>{i.classList.toggle('hid',!!SES);i.previousElementSibling?.classList.toggle('hid',!!SES);});
+  [$('nom'),$('gru')].forEach(i=>{i.classList.add('hid');i.previousElementSibling?.classList.add('hid');});
   if(SES){const u=SES.usuario,i=SES.inst,e=i?.estado;
     box.innerHTML=`<div class="ses">${i?.logo?`<img src="${i.logo}" alt="Escudo de ${esc(i.nombre)}">`:''}<div><b>${esc(u.nombre)}</b><br><span style="color:var(--sx);font-size:14px">${PERS()?'':esc(i?i.nombre:'Superadministrador')+' · '}${(PERS()?'Cuenta personal':{admin:'Administrador',docente:'Docente',estudiante:'Estudiante',super:'Plataforma'}[u.rol])}</span></div></div>
       ${e?`<span class="est ${e.activa?'':'no'}">${esc(e.texto)}</span>`:''}
@@ -1068,9 +1068,14 @@ function heroOnline(){
     $('bSalir').onclick=()=>salir();if($('bPanel'))$('bPanel').onclick=panelOnline;
   }else{
     box.innerHTML=`<div class="row" style="margin:0 0 6px"><button class="pri" id="bIng">Ingresar</button><button id="bReg">Crear cuenta</button></div>
-      <p class="note" style="margin:6px 0 0">O pruebe sin cuenta escribiendo su nombre abajo: los resultados quedan solo en este equipo.</p>`;
+      <p class="note" style="margin:6px 0 0">Para hacer las prácticas ingrese con su cuenta o cree una. El plan personal trae 2 horas de prueba gratis y el institucional 15 días.</p>`;
     $('bIng').onclick=()=>ingreso();$('bReg').onclick=registro;}
-  $('bDoc').classList.toggle('hid',!!SES&&SES.usuario.rol==='estudiante');}
+  $('bDoc').classList.add('hid');}
+/* Solo se practica con cuenta activa */
+function puedePracticar(){if(!ONLINE)return true;
+  if(!SES){toast('Para practicar ingrese o cree su cuenta','h');registro();return false;}
+  const e=SES.inst?.estado;if(e&&!e.activa){toast(`Su cuenta está ${e.texto.toLowerCase()}. Pague el plan para seguir practicando.`,'g');if(SES.usuario.rol==='admin'||PERS()){PT='pago';panelOnline();}return false;}
+  return true;}
 
 /* ---------- Ingreso, registro y contraseña ---------- */
 function ingreso(msg){const d=ov('cuenta',`<h2>Ingresar</h2>${msg?`<p>${esc(msg)}</p>`:''}
@@ -1097,7 +1102,7 @@ function registro(){const d=ov('cuenta',`<h2>Crear cuenta</h2><p>Pruebe gratis l
   for(const r of d.querySelectorAll('[name=rgTipo]'))r.onchange=()=>{const ins=tipo()==='institucional';$('rgInst').classList.toggle('hid',!ins);$('rgI').required=ins;$('rgUl').textContent=ins?'Su nombre (administrador)':'Su nombre completo';
     $('rgNota').textContent=ins?'Después de crearla entra de inmediato. Desde su panel crea los docentes y estudiantes y sube el escudo de la institución.':'Después de crearla entra de inmediato y puede empezar las prácticas.';};
   $('fReg').onsubmit=async e=>{e.preventDefault();if($('rgP').value!==$('rgP2').value){toast('Las contraseñas no coinciden','g');return;}
-    try{const r=await api('POST','/registro',{tipo:tipo(),institucion:$('rgI').value,nit:$('rgN').value,nombre:$('rgU').value,correo:$('rgC').value.trim(),clave:$('rgP').value});await entrar(r);cerrar('cuenta');toast(PERS()?'Cuenta creada: tiene 2 horas de prueba':'Cuenta creada: tiene 15 días de prueba','ok');if(!PERS())panelOnline();}catch(x){toast(x.message,'g');}};}
+    try{const r=await api('POST','/registro',{tipo:tipo(),institucion:$('rgI').value,nit:$('rgN').value,nombre:$('rgU').value,correo:$('rgC').value.trim(),clave:$('rgP').value});await entrar(r);cerrar('cuenta');if(r.sinPrueba){toast('Cuenta creada. La prueba gratis ya se usó desde esta conexión: pague el plan para practicar','g');PT='pago';panelOnline();}else{toast(PERS()?'Cuenta creada: tiene 2 horas de prueba':'Cuenta creada: tiene 15 días de prueba','ok');if(!PERS())panelOnline();}}catch(x){toast(x.message,'g');}};}
 function olvido(){ov('cuenta',`<h2>Recuperar contraseña</h2><p>Le enviaremos un enlace al correo. Sirve una sola vez y vence en 1 hora.</p>
   <form id="fOl"><label class="fld"><span>Correo</span><input id="oC" type="email" required></label><div class="row"><button class="pri" type="submit">Enviar enlace</button><button type="button" id="oX">← Volver</button></div></form>`);
   $('oX').onclick=()=>ingreso();$('fOl').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','/clave/olvido',{correo:$('oC').value.trim()});ingreso(r.mensaje);}catch(x){toast(x.message,'g');}};}
