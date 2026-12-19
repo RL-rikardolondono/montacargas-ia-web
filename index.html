@@ -102,6 +102,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #hud>*{pointer-events:auto}
 #tbar{position:fixed;left:12px;right:12px;top:60px;display:flex;align-items:flex-start;gap:10px;pointer-events:none}
 #tbar>*{pointer-events:auto}
+#wpA{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-weight:600;font-size:14px;z-index:6;pointer-events:none}#wpA svg{transition:transform .15s}@media(max-width:700px){#wpA{bottom:auto;top:178px}}#wpA.c path{fill:#E0A21A}
 #ttl{max-width:min(420px,calc(100vw - 150px));text-align:left;padding:8px 12px;min-height:0;border-radius:14px;background:var(--sf2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #ttl b{font-family:Sora;font-size:15px;display:block}
 #ttl span{display:block;font-size:13.5px;color:var(--sx);margin-top:3px}
@@ -128,7 +129,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @media(max-width:700px){#gau{left:12px;right:82px;bottom:auto;top:118px;justify-content:space-between;gap:6px;padding:6px 8px}#gau b{font-size:13px}#gau .pl{display:none}#ttl{max-width:calc(100vw - 130px)}#acc{top:118px}#acc button{width:54px;height:46px}}
 </style>
 <div id="hud" class="hid">
-  <div id="tbar"><button id="ttl" class="glass"><b id="objT"></b><span id="objD"></span></button><div id="marc" class="glass"><b id="pts">100</b><span id="tie">0:00</span></div></div>
+  <div id="tbar"><button id="ttl" class="glass"><b id="objT"></b><span id="objD"></span></button><div id="wpA" class="glass hid" aria-live="polite"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 3l7 16-7-4-7 4z" fill="#8FCBFF" stroke="#fff" stroke-width="1"/></svg><span id="wpD"></span></div><div id="marc" class="glass"><b id="pts">100</b><span id="tie">0:00</span></div></div>
   <div id="acc">
     <button id="bLlave" aria-label="Encender o apagar"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>Llave</button>
     <button id="bCint" aria-label="Cinturón"><svg class="i" viewBox="0 0 24 24"><path d="M6 3l12 18M4 12h16"/><rect x="9" y="10" width="6" height="4" rx="1"/></svg>Cinturón</button>
@@ -704,7 +705,25 @@ function rules(dt){
   if(ex.id==='cond'){for(let i=0;i<gates.length;i++){const g=gates[i];if(ex.pz<g.z&&s.z>=g.z&&Math.abs(s.x-g.x)<4){const side=s.x>g.x?1:-1,need=i%2?-1:1;if(side!==need)pen('zz'+i,'No hizo el zigzag en un cono',5,false,Infinity);}}ex.pz=s.z;}
 }
 const endOK=()=>park&&!engine&&fk.h<.1&&Math.abs(fk.v)<.05;
+/* ---------- Recorridos con puntos de control ---------- */
+const RUTA={"cond":[[-12,12,"v"],[2,19,"v"],[4,11,"v"],[26,10,"v"],[6,4,"v"],[4,-8,"v"],[-6,-19,"v"],[-16,-12,"v"],[-6,-2,"v"],[-12,6,"v"],[-14,9,"v"]],"rack":[[-2,8,"v"],[-20,12,"v"],[-27,19,"v"],[-27,-4,"v"],[-18,-19,"v"],[0,-19,"v"],[-2,-6,"v"],[8.05,1,"v"],[-6,-10,"c"],[-22,-10,"c"],[-26,6,"c"],[-12,16,"c"],[-2,4,"c"],[2,-10,"c"]],"camion":[[-8,-8,"v"],[-24,-14,"v"],[-27,12,"v"],[-8,20,"v"],[4,10,"v"],[24,10,"v"],[26,4,"v"],[6,3,"v"],[2,-6,"v"],[-4,-12,"c"],[-20,-14,"c"],[-26,0,"c"],[-14,10,"c"],[-4,4,"c"],[8,0,"c"]],"rampa":[[-10,6,"v"],[-26,-6,"v"],[-20,-19,"v"],[0,-19,"v"],[14,-19,"v"],[14,-6,"v"],[4,6,"v"],[-6,4,"v"],[-6,16,"v"],[-12,8,"c"],[-26,2,"c"],[-26,14,"c"],[-14,20,"c"],[-4,18,"c"],[2,16,"c"]],"peaton":[[-16,-12,"v"],[-27,-2,"v"],[-24,19,"v"],[4,12,"v"],[24,10,"v"],[8,4,"v"],[2,-10,"v"],[-4,-10,"v"],[-20,-12,"c"],[-26,6,"c"],[-14,19,"c"],[-2,6,"c"],[-6,-6,"c"]],"pasillo":[[2,-8,"v"],[-14,-18,"v"],[-27,-6,"v"],[-26,14,"v"],[-10,19,"v"],[4,10,"v"],[24,10,"v"],[8,4,"v"],[12,-3,"v"],[13,-11,"v"],[4,-10,"c"],[-10,-19,"c"],[-24,-12,"c"],[-14,-2,"c"],[-2,-8,"c"],[14,-13,"c"]],"alto":[[2,-4,"v"],[-16,-14,"v"],[-27,2,"v"],[-20,19,"v"],[-4,14,"v"],[4,8,"v"],[24,10,"v"],[12.1,4,"v"],[12.1,-10,"v"],[4,-10,"c"],[-14,-6,"c"],[-24,8,"c"],[-8,14,"c"],[6,4,"c"]],"trafico":[[-18,-12,"v"],[-27,6,"v"],[-18,19,"v"],[4,11,"v"],[24,10,"v"],[8,2,"v"],[4,-8,"v"],[-2,-12,"v"],[-20,-10,"c"],[-26,8,"c"],[-12,18,"c"],[2,14,"c"],[2,-6,"c"]],"cerrado":[[0,-12,"v"],[-18,-18,"v"],[-27,0,"v"],[-22,18,"v"],[-4,14,"v"],[4,10,"v"],[24,10,"v"],[6,4,"v"],[4,-8,"v"],[0,-10,"c"],[-16,-8,"c"],[-20,6,"c"],[-6,6,"c"],[4,-4,"c"]],"reloj":[[-20,0,"v"],[-24,-16,"v"],[-4,-19,"v"],[2,-12,"v"],[14,6,"v"],[6,4,"v"]],"integral":[[-4,-10,"v"],[-20,-18,"v"],[-27,-2,"v"],[-16,12,"v"],[0,8,"v"],[8.05,1,"v"],[-4,-12,"c"],[-18,-6,"c"],[-8,4,"c"],[4,8,"c"],[10,-0.6,"c"],[10,9,"v"],[-4,6,"v"],[-14,-10,"v"],[-26,-12,"v"]]};
+const rutaLen=id=>{const r=RUTA[id];if(!r)return 0;const st=ST[id];let L=0,px=st[0],pz=st[1];for(const [x,z] of r){L+=Math.hypot(x-px,z-pz);px=x;pz=z;}return L;};
+const wpObjs=[];
+function wpMark(i,w){const g=new THREE.Group(),col=w.c==='c'?0xE0A21A:0x4A9BE8;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.25,1.6,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;g.add(ring);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,4,32,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=2;g.add(beam);
+  const lb=label(w.c==='c'?`${i+1} · con carga`:`Punto ${i+1}`,w.c==='c'?'#E0A21A':'#0B508B');lb.position.y=4.4;lb.scale.multiplyScalar(1.6);g.add(lb);
+  g.position.set(w.x,0,w.z);g.visible=false;S.add(g);g.userData={ring,beam};wpObjs.push(g);return g;}
+function wpStep(){if(!ex||!ex.wp||ex.wi>=ex.wp.length)return;const w=ex.wp[ex.wi];
+  for(let i=0;i<ex.wp.length;i++){const g=wpObjs[i];if(!g)continue;g.visible=i===ex.wi||i===ex.wi+1;const a=i===ex.wi;g.userData.ring.material.opacity=a?.55+.35*Math.sin(clock*5):.25;g.userData.beam.material.opacity=a?.14:.05;}
+  const d=Math.hypot(fk.x-w.x,fk.z-w.z);if(d>1.9)return;
+  if(w.c==='c'&&!carry){if(!w.av){w.av=1;toast('Este punto se pasa con la carga','h');}return;}
+  if(w.c==='v'&&carry){if(!w.av){w.av=1;toast('Este punto se pasa sin carga','h');}return;}
+  ex.wi++;beep(880,.12,.08,'sine');setTimeout(()=>beep(1320,.12,.08,'sine'),120);
+  if(ex.wi<ex.wp.length){const nx=ex.wp[ex.wi];toast(`Punto ${ex.wi} de ${ex.wp.length} ✓ · siga al ${ex.wi+1}${nx.c==='c'?' (con carga)':''}`,'ok');}
+  else{for(const g of wpObjs)g.visible=false;toast('Recorrido completo: termine la tarea de la práctica','ok');}}
 function task(){
+  if(ex&&ex.wp&&ex.wi<ex.wp.length)return false;
   const s=fk,f=forkR(s);
   const out=p=>!rOver(f,palR(p))&&!carry;
   if(ex.id==='cond'){const b={x:-23.5,z:16,hw:1.2,hd:1.7,rot:0};return circles(s,2).every(q=>cOver(q.x,q.z,.01,b));}
@@ -740,7 +759,7 @@ function setup(id){
   ped.on=['peaton','libre','trafico','integral'].includes(id);ped2.on=['trafico','libre'].includes(id);
   for(const pd of peds){pd.g.visible=pd.on;pd.x=pd===ped?-13:1;pd.dir=pd===ped?1:-1;pd.wait=0;pd.prev=false;}
   NPC.on=['trafico','libre'].includes(id);NPC.g.visible=NPC.on;NPC.x=-15;NPC.dir=1;NPC.wait=0;
-  const e=EJ.find(q=>q.id===id);ex={id,lim:e?.lim?Math.round(e.lim*LV[nivel].lim):0,time:0,score:MAXP,faltas:[],grave:false,over:false,last:{},pals:[],pz:-99,libre:id==='libre',rec:[],rt:0};
+  const e=EJ.find(q=>q.id===id);for(const g of wpObjs)S.remove(g);wpObjs.length=0;ex={id,lim:e?.lim?Math.round((e.lim+rutaLen(id)/0.9)*LV[nivel].lim):0,time:0,score:MAXP,faltas:[],grave:false,over:false,last:{},pals:[],pz:-99,libre:id==='libre',rec:[],rt:0};
   const st=ST[id];fk={x:st[0],z:st[1],th:st[2],v:0,steer:0,h:0,tilt:0};
   if(id==='cond')zone(-23.5,0,16,2.4,3.4);
   if(id==='rack'||id==='libre'){ex.pals.push(mkPal(8.05,-6,Math.PI,950));if(id==='rack'){zone(RX0+BW*1.5,1.5,RZ,1.3,RD);zone(8.05,0,-6,1.6,1.8,0x8FCBFF);}}
@@ -754,6 +773,7 @@ function setup(id){
   if(id==='cerrado'){ex.pals.push(mkPal(11,-7.2,Math.PI/2,600),mkPal(11,-.9,Math.PI/2,500));zone(18.75,TB,CT.z,1.3,1.1);}
   if(id==='reloj'){ex.pals.push(mkPal(2,-8,0,700),mkPal(-1,4,Math.PI/2,800),mkPal(5,9,Math.PI,600));zone(-6,0,14.2,4.2,1.8);}
   if(id==='integral'){ex.pals.push(mkPal(8.05,-6,Math.PI,1000));zone(18.75,TB,-.6,1.3,1.05);zone(-23.5,0,16,2.4,3.4);}
+  ex.wp=(RUTA[id]||[]).map(([x,z,c])=>({x,z,c}));ex.wi=0;ex.wp.forEach((w,i)=>wpMark(i,w));
   for(const p of pals)sync(p);updBtns();}
 
 /* ---------- Render ---------- */
@@ -814,7 +834,7 @@ let tPrev=performance.now(),hudT=0,fpsN=0;
 function loop(t){const dt=Math.min(.1,(t-tPrev)/1000);tPrev=t;clock+=dt;fpsN++;
   if(mode==='play'&&ex&&!ex.over){readInput();ex.time+=dt;
     const n=Math.ceil(dt/.01);for(let i=0;i<n;i++)step(dt/n);
-    pedStep(dt);rules(dt);
+    pedStep(dt);rules(dt);wpStep();
     if(engine&&fk.v<-.1&&Math.floor(clock*1.6)!==Math.floor((clock-dt)*1.6))beep(1050,.12,.05);
     if(!ex.libre){ex.rt+=dt;if(ex.rt>=.1){ex.rt=0;ex.rec.push({t:ex.time,x:fk.x,z:fk.z,th:fk.th,h:fk.h,tl:fk.tilt,st:fk.steer,p:ex.pals.map(p=>[p.x,p.y,p.z,p.rot,p===carry?1:0])});}
       if(task()){if(!taskMsg&&!endOK()){taskMsg=true;toast('¡Bien! Ahora estacione: horquillas al piso, freno de parqueo y apague el equipo','ok');}
@@ -825,6 +845,11 @@ function loop(t){const dt=Math.min(.1,(t-tPrev)/1000);tPrev=t;clock+=dt;fpsN++;
   loopSound();draw(dt);requestAnimationFrame(loop);}
 
 function hud(){
+  {const on=mode==='play'&&ex&&ex.wp&&ex.wi<ex.wp.length&&!ex.over;$('wpA').classList.toggle('hid',!on);
+   if(on){const w=ex.wp[ex.wi];tmpV.set(w.x,1,w.z).applyMatrix4(cam.matrixWorldInverse);const ang=Math.atan2(tmpV.x,-tmpV.z);
+     $('wpA').querySelector('svg').style.transform=`rotate(${ang*180/Math.PI}deg)`;$('wpA').classList.toggle('c',w.c==='c');
+     $('wpD').textContent=`Punto ${ex.wi+1} · ${Math.round(Math.hypot(fk.x-w.x,fk.z-w.z))} m${w.c==='c'?' · con carga':''}`;}}
+  if(ex&&ex.wp&&ex.wp.length&&ex.tt){$('objT').textContent=ex.wi<ex.wp.length?`${ex.tt} · Punto ${ex.wi+1} de ${ex.wp.length}`:`${ex.tt} · Recorrido completo`;}
   $('pts').textContent=ex.libre?'Libre':Math.round(ex.score)+' / '+MAXP;
   const tf=v=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`;$('tie').textContent=tf(ex.time)+(ex.lim?' de '+tf(ex.lim):'');
   const kmh=Math.abs(fk.v)*3.6;$('gV').textContent=`${kmh.toFixed(1).replace('.',',')} km/h`;$('gV').className=kmh>8?'warn':'';
@@ -883,7 +908,7 @@ function verFinal(){const P=progreso();const {n,g}=who();const ok=P.fin>=APRUEBA
   show('rCert',ok);show('rSig',false);show('rRepl',false);show('rRep',false);show('res');}
 let cur=0;
 function intro(i){const {n}=who();if(!n){toast('Escriba primero el nombre del estudiante');$('nom').focus();return;}
-  cur=i;if(i<0){startLibre();return;}const e=EJ[i];$('iT').textContent=`${i+1}. ${e.t}`;$('iD').textContent=e.d+` Nivel: ${LV[nivel].n}.`;$('iTips').innerHTML=e.tips.map(t=>`<li>${esc(t)}</li>`).join('');
+  cur=i;if(i<0){startLibre();return;}const e=EJ[i];$('iT').textContent=`${i+1}. ${e.t}`;$('iD').textContent=(RUTA[e.id]?`Recorrido de ${RUTA[e.id].length} puntos de control (unos ${Math.round(rutaLen(e.id)/10)*10} m por la bodega): los azules se pasan sin carga y los ámbar con la carga. `:'')+e.d+` Nivel: ${LV[nivel].n}.`;$('iTips').innerHTML=e.tips.map(t=>`<li>${esc(t)}</li>`).join('');
   show('dIntro');}
 let QS=null;
 function quizStart(){show('dIntro',false);const pool=[...QZ.keys()].sort(()=>Math.random()-.5).slice(0,LV[nivel].q);QS={q:pool,i:0,ok:0};quizShow();show('quiz');}
@@ -895,7 +920,7 @@ function quizShow(){const q=QZ[QS.q[QS.i]];$('qN').textContent=`Pregunta ${QS.i+
 $('qSig').onclick=()=>{if(QS.i<QS.q.length-1){QS.i++;quizShow();}else{show('quiz',false);start();}};
 function start(){show('dIntro',false);const e=EJ[cur];setup(e.id);ex.teo=QS?`${QS.ok}/${QS.q.length}`:'';show('inicio',false);show('bInicio');
   if(e.id==='insp'){mode='insp';inspStart();return;}
-  playUI(`${cur+1}. ${e.t}`,e.d);toast('Para arrancar: cinturón, llave, bocina y quitar el freno de parqueo');}
+  ex.tt=`${cur+1}. ${e.t}`;playUI(ex.tt,(RUTA[e.id]?'Haga el recorrido por los puntos numerados (azules sin carga, ámbar con la carga). ':'')+e.d);toast('Para arrancar: cinturón, llave, bocina y quitar el freno de parqueo');}
 function startLibre(){setup('libre');show('inicio',false);show('bInicio');playUI('Práctica libre','Toda la bodega sin calificación: estantería, camión, rampa, conos y peatón. Las faltas solo se avisan.');}
 function playUI(t,d){mode='play';view=0;$('vN').textContent=VN[0];$('objT').textContent=t;$('objD').textContent=d;$('ttl').classList.toggle('min',innerWidth<700);show('hud');show('tc',coarse);hud();updBtns();}
 $('ttl').onclick=()=>$('ttl').classList.toggle('min');
