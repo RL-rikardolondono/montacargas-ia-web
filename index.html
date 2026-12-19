@@ -156,13 +156,16 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #joy small{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:10px;color:var(--sx)}
 #tc .g{pointer-events:auto;display:grid;grid-template-columns:repeat(3,56px);gap:6px}
 #tc .g button{height:48px;min-height:0;padding:2px;font-size:10.5px;font-weight:600;background:rgba(8,22,42,.45);border-radius:14px;user-select:none;-webkit-user-select:none;touch-action:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tc kbd{display:none;font:600 9.5px/1 Public Sans,sans-serif;opacity:.7;margin-top:2px}#tc .tk{display:none}
+#tc.pc #joy{display:none}#tc.pc{justify-content:flex-end;right:84px;left:auto;padding:14px}#tc.pc .g{grid-template-columns:repeat(3,78px)}#tc.pc .g button{height:52px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center}#tc.pc kbd{display:block}#tc.pc .tk{display:block;grid-column:1/-1;margin:2px 0 0;font-size:12px;color:var(--sx);text-align:center;text-shadow:0 1px 3px #000}
 #tc .g button.on{background:var(--ac);color:#041021}
 </style>
 <div id="tc" class="hid">
   <div id="joy"><i></i><small>Avanzar · girar</small></div>
   <div class="g">
-    <button data-k="liftUp">Subir</button><button data-k="tiltBack">Mástil atrás</button><button data-k="horn">Bocina</button>
-    <button data-k="liftDn">Bajar</button><button data-k="tiltFwd">Mástil adelante</button><button data-k="brake">Freno</button>
+    <button data-k="liftUp">Subir<kbd>R</kbd></button><button data-k="tiltBack">Mástil atrás<kbd>Q</kbd></button><button data-k="horn">Bocina<kbd>H</kbd></button>
+    <button data-k="liftDn">Bajar<kbd>F</kbd></button><button data-k="tiltFwd">Mástil adelante<kbd>E</kbd></button><button data-k="brake">Freno<kbd>Espacio</kbd></button>
+    <p class="tk">Avanzar y girar: W A S D o flechas</p>
   </div>
 </div>
 
@@ -922,7 +925,7 @@ function start(){show('dIntro',false);const e=EJ[cur];setup(e.id);ex.teo=QS?`${Q
   if(e.id==='insp'){mode='insp';inspStart();return;}
   ex.tt=`${cur+1}. ${e.t}`;playUI(ex.tt,(RUTA[e.id]?'Haga el recorrido por los puntos numerados (azules sin carga, ámbar con la carga). ':'')+e.d);toast('Para arrancar: cinturón, llave, bocina y quitar el freno de parqueo');}
 function startLibre(){setup('libre');show('inicio',false);show('bInicio');playUI('Práctica libre','Toda la bodega sin calificación: estantería, camión, rampa, conos y peatón. Las faltas solo se avisan.');}
-function playUI(t,d){mode='play';view=0;$('vN').textContent=VN[0];$('objT').textContent=t;$('objD').textContent=d;$('ttl').classList.toggle('min',innerWidth<700);show('hud');show('tc',coarse);hud();updBtns();}
+function playUI(t,d){mode='play';view=0;$('vN').textContent=VN[0];$('objT').textContent=t;$('objD').textContent=d;$('ttl').classList.toggle('min',innerWidth<700);show('hud');show('tc',true);$('tc').classList.toggle('pc',!coarse);hud();updBtns();}
 $('ttl').onclick=()=>$('ttl').classList.toggle('min');
 function toInicio(){mode='inicio';for(const id of ['hud','tc','res','cert','insp','dIntro','doc','quiz','repBar'])show(id,false);show('inicio');show('bInicio',false);setup('inicio');ex=null;lista();}
 
