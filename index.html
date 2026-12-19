@@ -1032,7 +1032,7 @@ let HISTV=[];
 const ONLINE=document.querySelector('meta[name="mc-api"]')?.content||'';
 const URL_APP=location.origin+location.pathname;
 let SES=null,SRV=[];
-const PLAN={hora:5000,paq:[10,20,50,100]};const PERS=()=>!!SES&&SES.usuario?.rol!=='super';const COP=n=>'$'+n.toLocaleString('es-CO');
+const PLAN={hora:5000};const PERS=()=>!!SES&&SES.usuario?.rol!=='super';const COP=n=>'$'+n.toLocaleString('es-CO');
 async function api(m,p,b){const t=SES?.token;const r=await fetch(ONLINE+p,{method:m,headers:{'content-type':'application/json',...(t?{authorization:'Bearer '+t}:{})},body:b?JSON.stringify(b):undefined});
   let j={};try{j=await r.json();}catch(e){}if(r.status===401&&SES){salir(true);}if(!r.ok)throw new Error(j.error||'No se pudo conectar. Intente de nuevo.');return j;}
 function guardaSes(){try{SES?localStorage.setItem('mcia-ses',JSON.stringify({token:SES.token})):localStorage.removeItem('mcia-ses');}catch(e){}}
@@ -1065,17 +1065,18 @@ function heroOnline(){
   if(SES){const u=SES.usuario,i=SES.inst,e=i?.estado;
     box.innerHTML=`<div class="ses">${i?.logo?`<img src="${i.logo}" alt="Escudo de ${esc(i.nombre)}">`:''}<div><b>${esc(u.nombre)}</b><br><span style="color:var(--sx);font-size:14px">${PERS()?'':esc(i?i.nombre:'Superadministrador')+' · '}${(PERS()?'Cuenta personal':{admin:'Administrador',docente:'Docente',estudiante:'Estudiante',super:'Plataforma'}[u.rol])}</span></div></div>
       ${e?`<span class="est ${e.activa?'':'no'}">${esc(e.texto)}</span>`:''}
-      <div class="row" style="margin-top:10px">${u.rol!=='estudiante'||PERS()?`<button class="pri" id="bPanel">${PERS()?'Mi cuenta y horas':u.rol==='super'?'Panel del Superadministrador':u.rol==='admin'?'Panel de la institución':'Panel del docente'}</button>`:''}<button id="bSalir">Cerrar sesión</button></div>`;
-    $('bSalir').onclick=()=>salir();if($('bPanel'))$('bPanel').onclick=panelOnline;
+      ${PERS()&&!u.correo_ok?`<div class="row" style="margin-top:10px"><button class="pri" id="bConf">Confirmar correo: 10 minutos gratis</button></div>`:''}<div class="row" style="margin-top:10px">${u.rol!=='estudiante'||PERS()?`<button class="pri" id="bPanel">${PERS()?'Mi cuenta y horas':u.rol==='super'?'Panel del Superadministrador':u.rol==='admin'?'Panel de la institución':'Panel del docente'}</button>`:''}<button id="bSalir">Cerrar sesión</button></div>`;
+    $('bSalir').onclick=()=>salir();if($('bPanel'))$('bPanel').onclick=panelOnline;if($('bConf'))$('bConf').onclick=()=>confirmarCorreo();
   }else{
     box.innerHTML=`<div class="row" style="margin:0 0 6px"><button class="pri" id="bIng">Ingresar</button><button id="bReg">Crear cuenta</button></div>
-      <p class="note" style="margin:6px 0 0">Para hacer las prácticas ingrese con su cuenta o cree una. Toda cuenta nueva trae 10 minutos de prueba gratis. Luego se paga $5.000 por hora de uso, contada desde que entra con su cuenta, como el alquiler de un equipo real.</p>`;
+      <p class="note" style="margin:6px 0 0">Para hacer las prácticas ingrese con su cuenta o cree una. Al confirmar el correo de su cuenta recibe 10 minutos de prueba gratis. Luego se paga $5.000 por hora de uso, contada desde que entra con su cuenta, como el alquiler de un equipo real.</p>`;
     $('bIng').onclick=()=>ingreso();$('bReg').onclick=registro;}
   $('bDoc').classList.add('hid');}
 /* Solo se practica con cuenta activa */
 function puedePracticar(){if(!ONLINE)return true;
   if(!SES){toast('Para practicar ingrese o cree su cuenta','h');registro();return false;}
-  const e=SES.inst?.estado;if(e&&!e.activa){toast(`Su cuenta está ${e.texto.toLowerCase()}. Compre horas de uso para seguir practicando.`,'g');if(SES.usuario.rol==='admin'||PERS()){PT='pago';panelOnline();}return false;}
+  const e=SES.inst?.estado;if(e&&!e.activa&&PERS()&&!SES.usuario.correo_ok){toast('Confirme su correo para recibir 10 minutos de prueba gratis, o compre horas','h');confirmarCorreo();return false;}
+  if(e&&!e.activa){toast(`Su cuenta está ${e.texto.toLowerCase()}. Compre horas de uso para seguir practicando.`,'g');if(SES.usuario.rol==='admin'||PERS()){PT='pago';panelOnline();}return false;}
   return true;}
 
 /* ---------- Ingreso, registro y contraseña ---------- */
@@ -1086,7 +1087,7 @@ function ingreso(msg){const d=ov('cuenta',`<h2>Ingresar</h2>${msg?`<p>${esc(msg)
   <div class="row"><button class="pri" type="submit">Entrar</button><button type="button" id="iX">← Volver</button></div></form>`);
   ojos(d);$('iX').onclick=()=>cerrar('cuenta');$('iOlv').onclick=olvido;
   $('fIng').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','/ingreso',{correo:$('iC').value.trim(),clave:$('iP').value});await entrar(r);cerrar('cuenta');toast('Bienvenido, '+r.usuario.nombre);}catch(x){toast(x.message,'g');}};}
-function registro(){const d=ov('cuenta',`<h2>Crear cuenta</h2><p>Recibe <b>10 minutos de prueba gratis</b>. Después, ${COP(PLAN.hora)} por hora: el tiempo corre desde que entra con su cuenta a la app, como el alquiler de un equipo real.</p>
+function registro(){const d=ov('cuenta',`<h2>Crear cuenta</h2><p>Al confirmar su correo recibe <b>10 minutos de prueba gratis</b>. Después, ${COP(PLAN.hora)} por hora: el tiempo corre desde que entra con su cuenta a la app, como el alquiler de un equipo real.</p>
   <form id="fReg"><label class="fld"><span id="rgUl">Su nombre completo</span><input id="rgU" autocomplete="name" required></label>
   <label class="fld"><span>Su correo</span><input id="rgC" type="email" autocomplete="email" required></label>
   <label class="fld"><span>Contraseña (mínimo 10 caracteres)</span><div class="pw"><input id="rgP" type="password" minlength="10" autocomplete="new-password" required>${ojo('rgP')}</div></label>
@@ -1096,7 +1097,15 @@ function registro(){const d=ov('cuenta',`<h2>Crear cuenta</h2><p>Recibe <b>10 mi
   <div class="row"><button class="pri" type="submit">Crear cuenta y entrar</button><button type="button" id="rgX">← Volver</button></div></form>`);
   ojos(d);$('rgX').onclick=()=>cerrar('cuenta');
   $('fReg').onsubmit=async e=>{e.preventDefault();if($('rgP').value!==$('rgP2').value){toast('Las contraseñas no coinciden','g');return;}
-    try{const r=await api('POST','/registro',{tipo:'personal',nombre:$('rgU').value,correo:$('rgC').value.trim(),clave:$('rgP').value});await entrar(r);cerrar('cuenta');if(r.sinPrueba){toast('Cuenta creada. La prueba gratis ya se usó desde esta conexión: compre horas para practicar','g');PT='pago';panelOnline();}else{toast('Cuenta creada: tiene 10 minutos de prueba gratis','ok');}}catch(x){toast(x.message,'g');}};}
+    try{const r=await api('POST','/registro',{tipo:'personal',nombre:$('rgU').value,correo:$('rgC').value.trim(),clave:$('rgP').value});await entrar(r);cerrar('cuenta');confirmarCorreo(r.enviado===false?'No pudimos enviar el código en este momento. Toque «Enviar otro código».':'');}catch(x){toast(x.message,'g');}};}
+function confirmarCorreo(aviso){const d=ov('cuenta',`<h2>Confirme su correo</h2><p>Le enviamos un código de 6 dígitos a <b>${esc(SES.usuario.correo)}</b>. Escríbalo aquí y recibe <b>10 minutos de prueba gratis</b> (una sola vez por correo).</p>${aviso?`<p class="note">${esc(aviso)}</p>`:''}
+  <form id="fCod"><label class="fld"><span>Código</span><input id="cdN" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required style="font-size:24px;letter-spacing:8px;text-align:center"></label>
+  <p class="note">Revise también la carpeta de correo no deseado. El código vence en 30 minutos.</p>
+  <div class="row"><button class="pri" type="submit">Confirmar</button><button type="button" id="cdR">Enviar otro código</button><button type="button" id="cdX">Después</button></div></form>`);
+  $('cdX').onclick=()=>cerrar('cuenta');
+  $('cdR').onclick=async()=>{try{await api('POST','/correo/codigo');toast('Le enviamos un código nuevo','ok');}catch(x){toast(x.message,'g');}};
+  $('fCod').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','/correo/confirmar',{codigo:$('cdN').value});await entrar(r);cerrar('cuenta');toast(r.prueba?'Correo confirmado: tiene 10 minutos de prueba gratis':'Correo confirmado. Ese correo ya había usado la prueba gratis: compre horas para practicar',r.prueba?'ok':'h');if(!r.prueba){PT='pago';panelOnline();}}catch(x){toast(x.message,'g');}};
+  setTimeout(()=>$('cdN')?.focus(),100);}
 function olvido(){ov('cuenta',`<h2>Recuperar contraseña</h2><p>Le enviaremos un enlace al correo. Sirve una sola vez y vence en 1 hora.</p>
   <form id="fOl"><label class="fld"><span>Correo</span><input id="oC" type="email" required></label><div class="row"><button class="pri" type="submit">Enviar enlace</button><button type="button" id="oX">← Volver</button></div></form>`);
   $('oX').onclick=()=>ingreso();$('fOl').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','/clave/olvido',{correo:$('oC').value.trim()});ingreso(r.mensaje);}catch(x){toast(x.message,'g');}};}
@@ -1187,11 +1196,16 @@ function tabInst(){const i=SES.inst;
 function tabPago(){const e=SES.inst.estado;
   $('pC').innerHTML=`<p>Saldo: <span class="est ${e.activa?'':'no'}">${esc(e.texto)}</span></p>
    <p>Alquiler de la máquina por horas: <b>${COP(PLAN.hora)} por hora</b>. La hora de uso corre desde que se entra con la cuenta a la app${PERS()?'':', y todos los usuarios de la institución gastan el mismo saldo'}. Si pasan 10 minutos sin uso, la sesión se cierra sola. Las horas no vencen.</p>
-   <div class="row">${[1,...PLAN.paq].map(n=>`<button class="${n===20?'pri':''}" data-h="${n}">${n} hora${n>1?'s':''}<br><small>${COP(n*PLAN.hora)}</small></button>`).join('')}</div>
-   <div class="row" style="align-items:flex-end"><label class="fld" style="margin:0;max-width:170px"><span>Otra cantidad (horas enteras)</span><input id="pgN" type="number" min="1" max="2000" step="1" value="1" inputmode="numeric"></label><button id="pgO">Comprar</button></div>
+   <div class="row" style="align-items:center;gap:10px"><button type="button" id="pgM" aria-label="Una hora menos" style="min-width:48px;font-size:22px">−</button>
+     <label class="fld" style="margin:0;max-width:130px"><span>Horas</span><input id="pgN" type="number" min="1" max="2000" step="1" value="1" inputmode="numeric" style="font-size:22px;text-align:center"></label>
+     <button type="button" id="pgP" aria-label="Una hora más" style="min-width:48px;font-size:22px">+</button></div>
+   <p id="pgT" style="font-size:18px"></p>
+   <div class="row"><button class="pri" id="pgO">Pagar</button></div>
    <p class="note">Pago con tarjeta débito o crédito, PSE, Nequi o llave Bre-B. Desde otro país puede pagar con PayPal.</p>${PERS()?'':'<div id="pgU"></div>'}`;
-  const comprar=n=>{n=+n;if(!(Number.isInteger(n)&&n>=1&&n<=2000)){toast('Escriba un número entero de horas, de 1 a 2.000. No se venden fracciones de hora.','g');return;}pagarBold('montacargas-ia:paq_hora-x'+n,String(SES.inst.id),1);};
-  $('pC').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>comprar(b.dataset.h));$('pgO').onclick=()=>comprar($('pgN').value);
+  const val=()=>{const n=+$('pgN').value;return Number.isInteger(n)&&n>=1&&n<=2000?n:0;};
+  const pinta=()=>{const n=val();$('pgT').innerHTML=n?`${n} hora${n>1?'s':''} × ${COP(PLAN.hora)} = <b>${COP(n*PLAN.hora)}</b>`:'Escriba un número entero de horas, de 1 a 2.000. No se venden fracciones de hora.';$('pgO').disabled=!n;};
+  $('pgN').oninput=pinta;$('pgM').onclick=()=>{$('pgN').value=Math.max(1,(val()||1)-1);pinta();};$('pgP').onclick=()=>{$('pgN').value=Math.min(2000,(val()||0)+1);pinta();};pinta();
+  $('pgO').onclick=()=>{const n=val();if(!n){toast('Escriba un número entero de horas, de 1 a 2.000. No se venden fracciones de hora.','g');return;}pagarBold('montacargas-ia:paq_hora-x'+n,String(SES.inst.id),1);};
   if(!PERS())api('GET','/horas/uso').then(L=>{if(!L.length)return;$('pgU').innerHTML=`<h3>Horas usadas por persona</h3><table><tr><th>Nombre</th><th>Grupo</th><th>Uso</th><th>Último día</th></tr>${L.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(x.grupo||'')}</td><td>${fmtH(x.seg)}</td><td>${esc(String(x.ultimo).slice(0,10))}</td></tr>`).join('')}</table>`;}).catch(()=>{});}
 const fmtH=s=>{const m=Math.floor(s/60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;};
 /* Horómetro: la hora de uso corre desde que la persona entra con su cuenta a la app; se informa cada minuto.
@@ -1204,7 +1218,7 @@ function horoPinta(){let h=$('horo');if(!h){h=document.createElement('div');h.id
 async function horoEnvia(){if(horoEnv||!horoSeg||!SES)return;horoEnv=true;const n=Math.min(90,horoSeg);
   try{const r=await api('POST','/horas/consumir',{seg:n});horoSeg-=n;const antes=SES?.inst?.estado?.activa;if(SES?.inst)SES.inst.estado=r;if(antes!==r.activa&&mode==='inicio')heroOnline();
     if(!r.activa){if(mode!=='inicio')toInicio();heroOnline();toast('Se acabaron las horas de uso. Compre más horas para seguir practicando.','g');if(SES.usuario.rol==='admin'||PERS()){PT='pago';panelOnline();}}}
-  catch(e){}horoEnv=false;horoPinta();}
+  catch(e){console.error('horo',e&&e.message);}horoEnv=false;horoPinta();}
 setInterval(()=>{const now=Date.now(),dt=Math.min(120,Math.round((now-horoT)/1000));horoT=now;
   if(!horoCorre()){horoPinta();return;}
   if(now-horoAct>600000){horoEnvia().finally(()=>{toast('Sesión cerrada por 10 minutos sin uso, para no gastar sus horas.','h');salir();});horoAct=now;return;}
