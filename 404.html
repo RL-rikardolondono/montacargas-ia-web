@@ -1190,7 +1190,7 @@ function tabPago(){const e=SES.inst.estado;
    <div class="row">${[1,...PLAN.paq].map(n=>`<button class="${n===20?'pri':''}" data-h="${n}">${n} hora${n>1?'s':''}<br><small>${COP(n*PLAN.hora)}</small></button>`).join('')}</div>
    <div class="row" style="align-items:flex-end"><label class="fld" style="margin:0;max-width:170px"><span>Otra cantidad (horas enteras)</span><input id="pgN" type="number" min="1" max="2000" step="1" value="1" inputmode="numeric"></label><button id="pgO">Comprar</button></div>
    <p class="note">Pago con tarjeta débito o crédito, PSE, Nequi o llave Bre-B. Desde otro país puede pagar con PayPal.</p>${PERS()?'':'<div id="pgU"></div>'}`;
-  const comprar=n=>{n=+n;if(!(Number.isInteger(n)&&n>=1&&n<=2000)){toast('Escriba un número entero de horas, de 1 a 2.000. No se venden fracciones de hora.','g');return;}pagarBold('montacargas-ia:hora',String(SES.inst.id),n);};
+  const comprar=n=>{n=+n;if(!(Number.isInteger(n)&&n>=1&&n<=2000)){toast('Escriba un número entero de horas, de 1 a 2.000. No se venden fracciones de hora.','g');return;}pagarBold('montacargas-ia:paq_hora-x'+n,String(SES.inst.id),1);};
   $('pC').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>comprar(b.dataset.h));$('pgO').onclick=()=>comprar($('pgN').value);
   if(!PERS())api('GET','/horas/uso').then(L=>{if(!L.length)return;$('pgU').innerHTML=`<h3>Horas usadas por persona</h3><table><tr><th>Nombre</th><th>Grupo</th><th>Uso</th><th>Último día</th></tr>${L.map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(x.grupo||'')}</td><td>${fmtH(x.seg)}</td><td>${esc(String(x.ultimo).slice(0,10))}</td></tr>`).join('')}</table>`;}).catch(()=>{});}
 const fmtH=s=>{const m=Math.floor(s/60);return `${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`;};
