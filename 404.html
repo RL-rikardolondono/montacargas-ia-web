@@ -603,7 +603,7 @@ const EJ=[
  {id:'reloj',t:'Recorrido contra reloj',d:'Lleve las tres estibas a la zona de entrega antes de que se acabe el tiempo, sin cometer faltas.',lim:240,tips:['Cada 20 segundos de más descuentan puntos.','Rapidez sí, pero sin pasar de 8 km/h ni llevar la carga alta.']},
  {id:'integral',t:'Evaluación integral',d:'Prueba final: tome la estiba, súbala a la plataforma del camión, cruce la bodega cediendo el paso al peatón y estacione en el recuadro de la pista.',lim:480,tips:['Se califican todas las reglas de las prácticas anteriores.','Termine dentro del recuadro de la pista de conos: horquillas al piso, freno de parqueo y apagado.']}
 ];
-const MAXP=500,APRUEBA=300;
+const MAXP=100,APRUEBA=60;
 const LV={b:{n:'Básico',lim:1.5,f:.75,q:2,ped:.9,d:'Más tiempo y faltas que descuentan menos.'},
           i:{n:'Intermedio',lim:1,f:1,q:3,ped:1.1,d:'Condiciones normales de evaluación.'},
           c:{n:'Certificación',lim:.75,f:1.25,q:5,ped:1.4,d:'Menos tiempo, faltas más costosas y peatones más rápidos.'}};
@@ -631,7 +631,7 @@ const keys=new Set(),tch=new Set();let joy={x:0,y:0};
 function pen(code,txt,pts,grave=false,deb=4){
   if(!ex||ex.over)return;const t=ex.time,l=ex.last[code];if(l!==undefined&&(deb===Infinity||t-l<deb))return;ex.last[code]=t;
   if(ex.libre){toast('Aviso: '+txt,grave?'g':'');return;}
-  const p=Math.round(pts*5*LV[nivel].f);
+  const p=Math.round(pts*LV[nivel].f);
   ex.score=Math.max(0,ex.score-p);ex.faltas.push({txt,pts:p,grave,t});toast(`${txt} (−${p})`,grave?'g':'');
   if(code.startsWith('ch'))thud();
   if(grave){ex.grave=true;ex.over=true;setTimeout(()=>finish(),1600);}}
@@ -912,9 +912,9 @@ const who=()=>SES?{n:SES.usuario.nombre,g:SES.usuario.grupo||''}:({n:$('nom').va
 
 function niveles(){$('niv').innerHTML=Object.entries(LV).map(([k,v])=>`<button data-l="${k}" class="${k===nivel?'on':''}">${v.n}</button>`).join('');$('nivTxt').textContent=LV[nivel].d;
   for(const b of $('niv').querySelectorAll('button'))b.onclick=()=>{nivel=b.dataset.l;try{localStorage.setItem('mcia-nivel',nivel);}catch(e){}niveles();lista();};}
-const p500=h=>h.m?h.p:Math.round(h.p*5);   // registros viejos estaban sobre 100
+const p500=h=>h.m===500?Math.round(h.p/5):h.p;   // todo se muestra sobre 100 (registros de v3–v4.2 estaban sobre 500)
 function progreso(){const {n}=who();const lvN=LV[nivel].n;
-  const H=SES?SRV.map(x=>({n:SES.usuario.nombre,e:x.ejercicio,p:x.puntaje,m:500,ok:x.aprobado,lv:x.nivel})):HIST;
+  const H=SES?SRV.map(x=>({n:SES.usuario.nombre,e:x.ejercicio,p:x.puntaje,m:100,ok:x.aprobado,lv:x.nivel})):HIST;
   const por=EJ.map(e=>{const r=H.filter(h=>h.n===n&&h.e===e.id&&h.lv===lvN);return r.length?Math.max(...r.map(p500)):null;});
   const hechas=por.filter(v=>v!==null).length,prom=hechas?Math.round(por.reduce((a,v)=>a+(v||0),0)/hechas):0,
         fin=hechas===EJ.length?Math.round(por.reduce((a,v)=>a+v,0)/EJ.length):null;
@@ -985,7 +985,7 @@ function renderInsp(){$('ilist').innerHTML=PTS.map((p,i)=>`<div class="it"><div 
 $('aptoSi').onclick=()=>{IN.apto=true;renderInsp();};$('aptoNo').onclick=()=>{IN.apto=false;renderInsp();};
 $('inspFin').onclick=()=>{if(Object.keys(IN.m).length<PTS.length){toast('Falta marcar '+(PTS.length-Object.keys(IN.m).length)+' punto(s)');return;}
   if(IN.apto===null){toast('Decida si el equipo es apto para operar');return;}
-  const F=LV[nivel].f,add=(txt,p,g=false)=>{p=Math.round(p*5*F);ex.faltas.push({txt,pts:p,grave:g,t:0});ex.score-=p;if(g)ex.grave=true;};
+  const F=LV[nivel].f,add=(txt,p,g=false)=>{p=Math.round(p*F);ex.faltas.push({txt,pts:p,grave:g,t:0});ex.score-=p;if(g)ex.grave=true;};
   for(let i=0;i<PTS.length;i++){const fail=IN.f.has(i),m=IN.m[i];if(fail&&m!=='f')add(`No detectó la falla en «${PTS[i][0]}»`,8);if(!fail&&m==='f')add(`Marcó como falla «${PTS[i][0]}», que estaba bien`,4);}
   const crit=[...IN.f].some(i=>PTS[i][3]);
   if(crit&&IN.apto)add('Declaró apto un equipo con fallas críticas',40,true);
@@ -1044,7 +1044,7 @@ $('bInicio').onclick=()=>{if(mode==='play'&&ex&&!ex.over&&!ex.libre)confirmar('�
 $('bVista').onclick=nextView;$('bCint').onclick=toggleBelt;$('bLlave').onclick=toggleEngine;$('bPark').onclick=togglePark;
 $('bSon').onclick=()=>{SND.on=!SND.on;updBtns();};
 $('bRei').onclick=()=>confirmar('¿Reiniciar?','Se empieza de nuevo.',()=>{if(ex.libre)startLibre();else start();});
-$('bFin').onclick=()=>{if(ex.libre){toInicio();return;}confirmar('¿Terminar ahora?','Se califica lo que lleva hasta este momento.',()=>{if(!(task()&&endOK()))ex.faltas.push({txt:'No completó el objetivo',pts:150,t:ex.time}),ex.score=Math.max(0,ex.score-150);finish();});};
+$('bFin').onclick=()=>{if(ex.libre){toInicio();return;}confirmar('¿Terminar ahora?','Se califica lo que lleva hasta este momento.',()=>{if(!(task()&&endOK()))ex.faltas.push({txt:'No completó el objetivo',pts:30,t:ex.time}),ex.score=Math.max(0,ex.score-30);finish();});};
 $('nom').oninput=lista;
 
 /* ---------- Instalar ---------- */
@@ -1100,7 +1100,9 @@ function heroOnline(){
     $('bIng').onclick=()=>ingreso();$('bReg').onclick=registro;}
   if($('bDoc'))$('bDoc').classList.add('hid');}
 /* Solo se practica con cuenta activa */
-function puedePracticar(){if(!ONLINE)return true;
+const PRUEBA_LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const SITIO='https://montacargas-ia.onrender.com';
+function puedePracticar(){if(!ONLINE){if(PRUEBA_LOCAL)return true;toast('Para practicar debe ingresar con su cuenta en '+SITIO.replace('https://',''),'g');try{window.open(SITIO,'_blank');}catch(e){}return false;}
   if(!SES){toast('Para practicar ingrese o cree su cuenta','h');registro();return false;}
   const e=SES.inst?.estado;if(e&&!e.activa&&PERS()&&!SES.usuario.correo_ok){toast('Confirme su correo para recibir 10 minutos de prueba gratis, o compre horas','h');confirmarCorreo();return false;}
   if(e&&!e.activa){toast(`Su cuenta está ${e.texto.toLowerCase()}. Compre horas de uso para seguir practicando.`,'g');if(SES.usuario.rol==='admin'||PERS()){PT='pago';panelOnline();}return false;}
@@ -1153,7 +1155,7 @@ async function certOnline(r){
   const ver=`${URL_APP}#verificar=${r.codigo||('MC-'+r.id)}`;let qr='';try{await libs();qr=qrData(ver);}catch(e){}
   const logo=SES?.inst?.logo||ESCUDO,inst=SES?.inst?.nombre||'';
   $('cP').innerHTML=`<img src="${logo}" alt="Escudo"><h2>Constancia de práctica en simulador</h2><p>${esc(inst)}${inst?' y ':''}Montacargas-IA certifican que</p><div class="nm">${esc(r.n)}</div>
-   <p>${r.g?esc(r.g)+' · ':''}aprobó ${r.final?'el programa de prácticas':'la práctica'} <b>«${esc(r.et)}»</b>, nivel <b>${esc(r.lv)}</b>, con <b>${r.p} de 500 puntos</b>${r.teo?` y examen teórico ${esc(r.teo)}`:''} el ${esc(r.d.replace(/\.$/,''))}.</p>
+   <p>${r.g?esc(r.g)+' · ':''}aprobó ${r.final?'el programa de prácticas':'la práctica'} <b>«${esc(r.et)}»</b>, nivel <b>${esc(r.lv)}</b>, con <b>${r.p} de 100 puntos</b>${r.teo?` y examen teórico ${esc(r.teo)}`:''} el ${esc(r.d.replace(/\.$/,''))}.</p>
    <p>Código: <b>${esc(r.codigo||('MC-'+r.id))}</b>${r.codigo?' · verifíquela con el QR':' · no se guardó en la plataforma (sin cuenta)'}</p>${qr&&r.codigo?`<img src="${qr}" alt="QR de verificación" style="float:none;width:110px;height:110px">`:''}
    <small>Constancia de práctica en simulador. No reemplaza la certificación oficial de operador de montacargas ni la evaluación práctica en equipo real. SkyNet Genesis · contacto@skynetgenesis.com · WhatsApp 304 437 5758</small>`;
   let b=$('cPdf');if(!b){b=document.createElement('button');b.id='cPdf';b.className='pri';b.textContent='Descargar PDF';$('cCopy').before(b);}
@@ -1165,7 +1167,7 @@ async function pdfCert(r,logo,inst,qr){try{await libs();const {jsPDF}=window.jsp
   d.setTextColor(28,43,57);d.setFont('helvetica','normal');d.setFontSize(13);d.text(`${inst?inst+' y ':''}Montacargas-IA certifican que`,W/2,76,{align:'center'});
   d.setFont('helvetica','bold');d.setFontSize(28);d.text(r.n,W/2,92,{align:'center'});
   d.setFont('helvetica','normal');d.setFontSize(13);
-  const l=d.splitTextToSize(`${r.g?r.g+' · ':''}aprobó ${r.final?'el programa de prácticas':'la práctica'} «${r.et}», nivel ${r.lv}, con ${r.p} de 500 puntos${r.teo?` y examen teórico ${r.teo}`:''}, el ${r.d.replace(/\.$/,'')}.`,200);d.text(l,W/2,106,{align:'center'});
+  const l=d.splitTextToSize(`${r.g?r.g+' · ':''}aprobó ${r.final?'el programa de prácticas':'la práctica'} «${r.et}», nivel ${r.lv}, con ${r.p} de 100 puntos${r.teo?` y examen teórico ${r.teo}`:''}, el ${r.d.replace(/\.$/,'')}.`,200);d.text(l,W/2,106,{align:'center'});
   if(qr&&r.codigo){d.addImage(qr,'GIF',W/2-18,124,36,36);d.setFontSize(10);d.text(`Código ${r.codigo} · verifíquela escaneando el código QR`,W/2,166,{align:'center'});}
   d.setFontSize(8.5);d.setTextColor(93,107,120);d.text(d.splitTextToSize('Constancia de práctica en simulador. No reemplaza la certificación oficial de operador de montacargas ni la evaluación práctica en equipo real. SkyNet Genesis · contacto@skynetgenesis.com · WhatsApp 304 437 5758',230),W/2,190,{align:'center'});
   d.save(`Constancia ${r.n} ${r.codigo||r.id}.pdf`);}catch(e){toast('No se pudo crear el PDF en este navegador','g');}}
@@ -1174,7 +1176,7 @@ async function pdfCert(r,logo,inst,qr){try{await libs();const {jsPDF}=window.jsp
 async function verificar(cod){ov('verO','<h2>Verificando constancia…</h2>');
   try{const r=await api('GET','/verificar/'+encodeURIComponent(cod));
     ov('verO',`<h2>Constancia válida</h2><p style="color:var(--ok);font-weight:700">Esta constancia existe en la plataforma Montacargas-IA.</p>
-      <table class="k"><tbody><tr><td>Estudiante</td><td>${esc(r.nombre)}</td></tr><tr><td>Institución</td><td>${esc(r.institucion)}</td></tr><tr><td>Práctica</td><td>${esc(r.titulo)}</td></tr><tr><td>Nivel</td><td>${esc(r.nivel)}</td></tr><tr><td>Puntaje</td><td>${r.puntaje}</td></tr><tr><td>Teoría</td><td>${esc(r.teoria||'—')}</td></tr><tr><td>Fecha</td><td>${new Date(r.fecha).toLocaleDateString('es-CO')}</td></tr><tr><td>Código</td><td>${esc(r.codigo)}</td></tr></tbody></table>
+      <table class="k"><tbody><tr><td>Estudiante</td><td>${esc(r.nombre)}</td></tr><tr><td>Institución</td><td>${esc(r.institucion)}</td></tr><tr><td>Práctica</td><td>${esc(r.titulo)}</td></tr><tr><td>Nivel</td><td>${esc(r.nivel)}</td></tr><tr><td>Puntaje</td><td>${r.puntaje} / 100</td></tr><tr><td>Teoría</td><td>${esc(r.teoria||'—')}</td></tr><tr><td>Fecha</td><td>${new Date(r.fecha).toLocaleDateString('es-CO')}</td></tr><tr><td>Código</td><td>${esc(r.codigo)}</td></tr></tbody></table>
       <div class="row"><button class="pri" id="vX">Cerrar</button></div>`);}
   catch(e){ov('verO',`<h2>No encontrada</h2><p>${esc(e.message)}</p><div class="row"><button class="pri" id="vX">Cerrar</button></div>`);}
   $('vX').onclick=()=>{cerrar('verO');history.replaceState(null,'',location.pathname);};}
@@ -1286,6 +1288,10 @@ async function arranqueOnline(){
   if(t){SES={token:t};try{await entrar(await api('GET','/yo'));}catch(e){SES=null;guardaSes();}}
   heroOnline();
   if(new URLSearchParams(location.search).get('bold-order-id'))toast('Pago recibido: en unos minutos se refleja en «Plan y pago»','ok');}
+
+/* Vista previa sin servidor: sin ingreso libre con cualquier nombre */
+if(!ONLINE&&!PRUEBA_LOCAL){for(const id of ['nom','gru']){const el=document.getElementById(id);if(el){el.style.display='none';const lb=document.querySelector('label[for="'+id+'"]');if(lb)lb.style.display='none';}}
+  const n=document.getElementById('notaLocal');if(n)n.innerHTML='Vista previa. Para practicar ingrese con su cuenta en <a href="'+SITIO+'" target="_blank" rel="noopener" style="color:#f5c518">montacargas-ia.onrender.com</a>.';}
 
 window.claude?.hot?.snapshot?.(()=>({n:$('nom').value,g:$('gru').value}));
 const boot=d=>{if(d&&d.n)$('nom').value=d.n;if(d&&d.g)$('gru').value=d.g;niveles();toInicio();requestAnimationFrame(loop);arranqueOnline();};
