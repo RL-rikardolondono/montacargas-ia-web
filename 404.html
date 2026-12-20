@@ -138,7 +138,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
     <button id="bCint" aria-label="Cinturón"><svg class="i" viewBox="0 0 24 24"><path d="M6 3l12 18M4 12h16"/><rect x="9" y="10" width="6" height="4" rx="1"/></svg>Cinturón</button>
     <button id="bPark" aria-label="Freno de parqueo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 16V8h3a2.5 2.5 0 010 5h-3"/></svg>Parqueo</button>
     <button id="bVista" class="vistaBtn" aria-label="Cambiar vista: afuera, cabina o arriba"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="vN">Ver cabina</span></button>
-    <button id="bSon" aria-label="Sonido" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 010 6"/></svg>Sonido</button>
+    
     <button id="bRei" aria-label="Reiniciar"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H7"/><path d="M8 1L5 4l3 3"/></svg>Reiniciar</button>
     <button id="bFin" aria-label="Terminar"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Terminar</button>
   </div>
@@ -639,18 +639,24 @@ let hintT=-9;function hint(t){if(clock-hintT>4){hintT=clock;toast(t,'h');}}
 
 /* ---------- Audio ---------- */
 let AC=null,SND={on:true,eng:null,lift:null};
-function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();}catch(e){}return AC;}
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}return AC;}
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{ac();},{passive:true}));
 function beep(f=440,d=.15,v=.15,type='square'){if(!SND.on||!ac())return;try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type=type;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d);}catch(e){}}
 function thud(){if(!SND.on||!ac())return;try{const b=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=400;g.gain.value=.5;s.buffer=b;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();}catch(e){}}
-function horn(){if(ex)lastHorn=ex.time;if(engine)hornRun=true;beep(330,.45,.16);setTimeout(()=>beep(392,.4,.12),40);}
+// Claxon: dos tonos fuertes y agudos (como un pito eléctrico de montacargas); siempre audible
+function horn(){if(ex)lastHorn=ex.time;if(engine)hornRun=true;if(!ac())return;
+  try{const t=AC.currentTime,g=AC.createGain(),cmp=AC.createDynamicsCompressor();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.02);g.gain.setValueAtTime(.55,t+.55);g.gain.linearRampToValueAtTime(0,t+.65);
+    g.connect(cmp);cmp.connect(AC.destination);
+    for(const f of [440,554]){const o=AC.createOscillator(),fl=AC.createBiquadFilter();o.type='sawtooth';o.frequency.value=f;fl.type='bandpass';fl.frequency.value=f*2;fl.Q.value=.7;o.connect(fl);fl.connect(g);o.start(t);o.stop(t+.7);}
+  }catch(e){}}
 function loopSound(){
-  const want=SND.on&&engine&&mode==='play';
+  const want=engine&&mode==='play';
   if(!want){for(const k of ['eng','lift'])if(SND[k]){try{SND[k].o.stop();}catch(e){}SND[k]=null;}return;}
   if(!ac())return;
   const mk=(type,f,v,lp)=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=lp;g.gain.value=v;o.connect(fl);fl.connect(g);g.connect(AC.destination);o.start();return {o,g};};
-  if(!SND.eng)SND.eng=mk('sawtooth',40,.05,320);
+  if(!SND.eng)SND.eng=mk('sawtooth',85,.09,900);
   if(!SND.lift)SND.lift=mk('triangle',190,0,900);
-  const t=AC.currentTime;SND.eng.o.frequency.setTargetAtTime(38+Math.abs(fk.v)*16+(inp.lift?14:0),t,.15);
+  const t=AC.currentTime;SND.eng.o.frequency.setTargetAtTime(80+Math.abs(fk.v)*28+(inp.lift?25:0),t,.15);
   SND.lift.g.gain.setTargetAtTime(inp.lift?.035:0,t,.08);SND.lift.o.frequency.setTargetAtTime(inp.lift>0?200:160,t,.1);}
 
 /* ---------- Física ---------- */
@@ -747,8 +753,7 @@ function wpMark(i,w){const g=new THREE.Group(),col=w.c==='c'?0xE0A21A:0x4A9BE8;
 function wpStep(){if(!ex||!ex.wp||ex.wi>=ex.wp.length)return;const w=ex.wp[ex.wi];
   for(let i=0;i<ex.wp.length;i++){const g=wpObjs[i];if(!g)continue;g.visible=i===ex.wi||i===ex.wi+1;const a=i===ex.wi;g.userData.ring.material.opacity=a?.55+.35*Math.sin(clock*5):.25;g.userData.beam.material.opacity=a?.14:.05;}
   const d=Math.hypot(fk.x-w.x,fk.z-w.z);if(d>1.9)return;
-  if(w.c==='c'&&!carry){if(!w.av){w.av=1;toast('Este punto se pasa con la carga','h');}return;}
-  if(w.c==='v'&&carry){if(!w.av){w.av=1;toast('Este punto se pasa sin carga','h');}return;}
+  if(w.c==='c'&&!carry){hint('Este punto (ámbar) se pasa llevando la carga: recójala primero');return;}
   ex.wi++;beep(880,.12,.08,'sine');setTimeout(()=>beep(1320,.12,.08,'sine'),120);
   if(ex.wi<ex.wp.length){const nx=ex.wp[ex.wi];toast(`Punto ${ex.wi} de ${ex.wp.length} ✓ · siga al ${ex.wi+1}${nx.c==='c'?' (con carga)':''}`,'ok');}
   else{for(const g of wpObjs)g.visible=false;toast('Recorrido completo: termine la tarea de la práctica','ok');}}
@@ -887,7 +892,7 @@ function hud(){
   $('gH').textContent=`${fk.h.toFixed(2).replace('.',',')} m`;$('gH').className=fk.h>.35&&Math.abs(fk.v)>.6?'warn':'';
   $('gT').textContent=`${Math.abs(fk.tilt).toFixed(0)}° ${fk.tilt>.5?'atrás':fk.tilt<-.5?'adel.':''}`;
   $('gC').textContent=carry?kg(carry.w):'—';}
-function updBtns(){$('bCint').className=belt?'on':'warn';$('bLlave').className=engine?'on':'';$('bPark').className=park?'warn':'';$('bSon').className=SND.on?'on':'';}
+function updBtns(){$('bCint').className=belt?'on':'warn';$('bLlave').className=engine?'on':'';$('bPark').className=park?'warn':'';}
 
 /* ---------- Interfaz ---------- */
 function toast(t,k=''){const d=document.createElement('div');d.className='toast '+k;d.textContent=t;$('toasts').appendChild(d);while($('toasts').children.length>3)$('toasts').firstChild.remove();setTimeout(()=>d.remove(),k==='g'?6000:k==='h'?3500:5000);}
@@ -1042,7 +1047,7 @@ $('dDel').onclick=()=>confirmar('¿Borrar el historial?','Se borran todas las pr
 $('iGo').onclick=quizStart;$('iBack').onclick=()=>show('dIntro',false);
 $('bInicio').onclick=()=>{if(mode==='play'&&ex&&!ex.over&&!ex.libre)confirmar('¿Salir de la práctica?','La práctica en curso no se guardará.',toInicio);else toInicio();};
 $('bVista').onclick=nextView;$('bCint').onclick=toggleBelt;$('bLlave').onclick=toggleEngine;$('bPark').onclick=togglePark;
-$('bSon').onclick=()=>{SND.on=!SND.on;updBtns();};
+
 $('bRei').onclick=()=>confirmar('¿Reiniciar?','Se empieza de nuevo.',()=>{if(ex.libre)startLibre();else start();});
 $('bFin').onclick=()=>{if(ex.libre){toInicio();return;}confirmar('¿Terminar ahora?','Se califica lo que lleva hasta este momento.',()=>{if(!(task()&&endOK()))ex.faltas.push({txt:'No completó el objetivo',pts:30,t:ex.time}),ex.score=Math.max(0,ex.score-30);finish();});};
 $('nom').oninput=lista;
