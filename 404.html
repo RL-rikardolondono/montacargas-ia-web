@@ -297,6 +297,7 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 {
 const $=i=>document.getElementById(i);
 const D2R=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -518,6 +519,41 @@ for(let x=-11.75;x<0;x+=1)paint(x,10.5,.55,2.4,0xf4f6f8);
 const zebra2={x0:-12.5,x1:.5,z0:9.3,z1:11.7};
 const ped=mkPed(.25,zebra,0xd4ff2a),ped2=mkPed(10.5,zebra2,0xff8a2a);ped2.x=1;ped2.dir=-1;
 const peds=[ped,ped2];
+
+// Trabajadores 3D: «Animated Human» de Quaternius (CC0), con camisa de alta visibilidad y casco
+const PERSONA=(document.querySelector('meta[name=mc-persona]')||{}).content||'persona.glb';
+function telaTex(camisa){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  const band=(a,b,col)=>{x.fillStyle=col;x.fillRect(0,Math.round(a*64),64,Math.ceil((b-a)*64));};
+  band(0,.19,'#c99a74');band(.19,.345,'#222');band(.345,.53,'#2b2118');band(.53,.72,camisa);band(.72,1,'#2c3440');
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.magFilter=THREE.NearestFilter;return t;}
+new GLTFLoader().load(PERSONA,gl=>{try{
+  const base=gl.scene,clips=gl.animations;base.updateMatrixWorld(true);
+  const bb=new THREE.Box3().setFromObject(base),alto=bb.max.y-bb.min.y,esc=1.75/alto;
+  for(const p of peds){
+    const col='#'+p.g.children[0].material.color.getHexString();
+    const m=SkeletonUtils.clone(base);m.scale.setScalar(esc);m.position.y=-bb.min.y*esc;
+    const mat=new THREE.MeshStandardMaterial({map:telaTex(col),roughness:.75,metalness:0});
+    let cab=null;const B={};m.traverse(o=>{if(o.isMesh){o.material=mat;o.castShadow=true;o.frustumCulled=false;}if(o.isBone){B[o.name]=o;if(o.name==='Head')cab=o;}});
+    for(const ch of [...p.g.children])p.g.remove(ch);
+    const piv=new THREE.Group();piv.add(m);p.g.add(piv);p.piv=piv;
+    const casco=new THREE.Group();
+    const cup=new THREE.Mesh(new THREE.SphereGeometry(.15,20,12,0,Math.PI*2,0,Math.PI/2),M(0xffd21a,{roughness:.35}));
+    const ala=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.015,24),M(0xffd21a,{roughness:.35}));ala.position.y=.005;
+    casco.add(cup,ala);casco.traverse(o=>o.castShadow=true);S.add(casco);p.casco=casco;p.cab=cab;
+    p.botas=[['LeftFoot','LeftToe_End'],['RightFoot','RightToe_End']].map(([a,b])=>{const k=new THREE.Mesh(new THREE.BoxGeometry(.12,.11,.27),M(0x3b2a1a,{roughness:.8}));k.castShadow=true;S.add(k);return {k,a:B[a],b:B[b]};});
+    p.mix=new THREE.AnimationMixer(m);const clip=n=>clips.find(c=>c.name.endsWith('|'+n));
+    p.aWalk=p.mix.clipAction(clip('Walk'));p.aIdle=p.mix.clipAction(clip('Idle'));p.aWalk.play();p.anim='w';
+  }
+  window.__persona3d=true;
+}catch(e){console.warn('persona 3D',e);}},undefined,e=>console.warn('persona 3D no cargó',e));
+const _hp=new THREE.Vector3(),_hb=new THREE.Vector3();
+function pedAnim(p,dt,quieto){if(!p.mix)return false;
+  if(quieto&&p.anim!=='i'){p.aIdle.reset().play();p.aWalk.crossFadeTo(p.aIdle,.3,false);p.anim='i';}
+  else if(!quieto&&p.anim!=='w'){p.aWalk.reset().play();p.aIdle.crossFadeTo(p.aWalk,.3,false);p.anim='w';}
+  p.mix.update(dt);
+  if(p.cab){p.g.updateMatrixWorld(true);p.cab.getWorldPosition(_hp);p.casco.position.set(_hp.x,_hp.y+.17,_hp.z);p.casco.rotation.y=p.g.rotation.y;p.casco.visible=p.g.visible;
+    for(const bt of p.botas||[]){if(!bt.a||!bt.b)continue;bt.a.getWorldPosition(_hp);bt.b.getWorldPosition(_hb);bt.k.position.set((_hp.x+_hb.x)/2,Math.max(.055,(_hp.y+_hb.y)/2-.02),(_hp.z+_hb.z)/2);_hb.y=bt.k.position.y;bt.k.lookAt(_hb);bt.k.visible=p.g.visible;}}
+  return true;}
 
 // Pasillo angosto (x 16..27, filas en z -13 y -9)
 const PA={x0:16,x1:27,zA:-13,zB:-9,d:1.1};
@@ -776,9 +812,9 @@ function task(){
 
 /* ---------- Peatón ---------- */
 function pedStep(dt){for(const ped of peds){if(!ped.on)continue;ped.t+=dt;
-  if(ped.wait>0)ped.wait-=dt;else{const nx=ped.x+ped.dir*LV[nivel].ped*dt;const near=circles(fk).some(q=>Math.hypot(q.x-nx,q.z-ped.z)<q.r+.9);
-    if(!near)ped.x=nx;if(ped.x>ped.x1){ped.dir=-1;ped.wait=2.5;}if(ped.x<ped.x0){ped.dir=1;ped.wait=2.5;}}
-  ped.g.position.set(ped.x,Math.abs(Math.sin(ped.t*6))*.05,ped.z);ped.g.rotation.y=ped.dir>0?Math.PI/2:-Math.PI/2;}
+  let quieto=true;if(ped.wait>0)ped.wait-=dt;else{const nx=ped.x+ped.dir*LV[nivel].ped*dt;const near=circles(fk).some(q=>Math.hypot(q.x-nx,q.z-ped.z)<q.r+.9);
+    if(!near){ped.x=nx;quieto=false;}if(ped.x>ped.x1){ped.dir=-1;ped.wait=2.5;}if(ped.x<ped.x0){ped.dir=1;ped.wait=2.5;}}
+  const a3=ped.mix;ped.g.position.set(ped.x,a3?0:Math.abs(Math.sin(ped.t*6))*.05,ped.z);ped.g.rotation.y=ped.dir>0?Math.PI/2:-Math.PI/2;pedAnim(ped,dt,quieto);}
   if(NPC.on){if(NPC.wait>0)NPC.wait-=dt;else{const nx=NPC.x+NPC.dir*1.6*dt;const near=circles(fk).some(q=>Math.hypot(q.x-(nx+NPC.dir*1.6),q.z-NPC.z)<q.r+1.0);
     if(!near)NPC.x=nx;if(NPC.x>3){NPC.dir=-1;NPC.wait=2;}if(NPC.x<-15){NPC.dir=1;NPC.wait=2;}}
     NPC.g.position.set(NPC.x,0,NPC.z);NPC.g.rotation.set(0,NPC.dir>0?Math.PI/2:-Math.PI/2,0);}}
@@ -792,7 +828,7 @@ function setup(id){
   const c=id==='cond'||id==='libre';for(const k of cones){k.g.visible=c;k.down=false;k.x=k.x0;k.z=k.z0;k.g.position.set(k.x0,0,k.z0);k.g.rotation.set(0,0,0);}
   for(const q of pals)if(q.st){q.x=q.hx;q.y=q.hy;q.z=q.hz;q.rot=q.hr;q.fallen=false;}
   ped.on=['peaton','libre','trafico','integral'].includes(id);ped2.on=['trafico','libre'].includes(id);
-  for(const pd of peds){pd.g.visible=pd.on;pd.x=pd===ped?-13:1;pd.dir=pd===ped?1:-1;pd.wait=0;pd.prev=false;}
+  for(const pd of peds){pd.g.visible=pd.on;if(pd.casco)pd.casco.visible=pd.on;for(const bt of pd.botas||[])bt.k.visible=pd.on;pd.x=pd===ped?-13:1;pd.dir=pd===ped?1:-1;pd.wait=0;pd.prev=false;}
   NPC.on=['trafico','libre'].includes(id);NPC.g.visible=NPC.on;NPC.x=-15;NPC.dir=1;NPC.wait=0;
   const e=EJ.find(q=>q.id===id);for(const g of wpObjs)S.remove(g);wpObjs.length=0;ex={id,lim:e?.lim?Math.round((e.lim+rutaLen(id)/0.9)*LV[nivel].lim):0,time:0,score:MAXP,faltas:[],grave:false,over:false,last:{},pals:[],pz:-99,libre:id==='libre',rec:[],rt:0};
   const st=ST[id];fk={x:st[0],z:st[1],th:st[2],v:0,steer:0,h:0,tilt:0};
@@ -1009,7 +1045,7 @@ function finish(){if(!ex||ex.libre){return;}ex.over=true;const ok=!ex.grave&&ex.
   $('rF').innerHTML=ex.faltas.map(f=>`<li>${esc(f.txt)} (−${f.pts})</li>`).join('');
   show('rCert',false);show('rRep');show('rSig',cur<EJ.length-1);show('rRepl',!!lastRun);show('res');}
 let RPL=null;
-function startReplay(){if(!lastRun)return;show('res',false);setup(lastRun.id);for(const pd of peds){pd.on=false;pd.g.visible=false;}NPC.on=false;NPC.g.visible=false;RPL={t:0,i:0,fi:0,x:1};mode='replay';$('repX').textContent='×2';show('repBar');show('bInicio');}
+function startReplay(){if(!lastRun)return;show('res',false);setup(lastRun.id);for(const pd of peds){pd.on=false;pd.g.visible=false;if(pd.casco)pd.casco.visible=false;for(const bt of pd.botas||[])bt.k.visible=false;}NPC.on=false;NPC.g.visible=false;RPL={t:0,i:0,fi:0,x:1};mode='replay';$('repX').textContent='×2';show('repBar');show('bInicio');}
 function replayStep(dt){const r=lastRun.rec;RPL.t+=dt*RPL.x;while(RPL.i<r.length-1&&r[RPL.i+1].t<=RPL.t)RPL.i++;const s=r[RPL.i];
   Object.assign(fk,{x:s.x,z:s.z,th:s.th,h:s.h,tilt:s.tl,steer:s.st,v:RPL.i>0?Math.hypot(s.x-r[RPL.i-1].x,s.z-r[RPL.i-1].z)/.1*Math.sign(Math.cos(s.th)*(s.z-r[RPL.i-1].z)+Math.sin(s.th)*(s.x-r[RPL.i-1].x)):0});
   ex.pals.forEach((p,k)=>{const q=s.p[k];if(!q)return;p.x=q[0];p.y=q[1];p.z=q[2];p.rot=q[3];p.g.position.set(q[0],q[1],q[2]);p.g.rotation.set(0,q[3],0);});
