@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Montacargas-IA</title>
-<meta name="claude:search" content="Simulador 3D de operación de montacargas para estudiantes de maquinaria pesada. El estudiante enciende el equipo, hace la inspección preoperacional, conduce en una pista de conos, apila estibas en estantería, carga camiones abiertos y cerrados, sube una rampa, maniobra en pasillo angosto, retira cargas altas y practica con peatones, tráfico y sobrecarga en doce prácticas, con vista desde la cabina. Cada práctica tiene examen teórico corto, niveles de dificultad, puntaje con faltas, repetición, constancia y panel del docente. Parecido a un simulador de conducción o un juego de bodega.">
+<meta name="claude:search" content="Simulador 3D de operación de montacargas para estudiantes de maquinaria pesada. El estudiante enciende el equipo, hace la inspección preoperacional, conduce en una pista de conos, apila estibas en estantería, carga camiones abiertos y cerrados, sube una rampa, maniobra en pasillo angosto, retira cargas altas y practica con peatones, tráfico y sobrecarga en doce prácticas, con vista desde la cabina. Cada práctica tiene examen teórico corto, niveles de dificultad, puntaje con faltas, repetición y constancia verificable. Parecido a un simulador de conducción o un juego de bodega.">
 <meta name="mc-api" content="https://montacargas-ia.onrender.com/api">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
@@ -46,7 +46,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
   <div class="sp"></div>
   <button id="bInst" class="hid">Instalar</button>
   <button id="bInicio" class="hid">← Inicio</button>
-  <button id="bDoc"><span class="lg">Panel del </span>Docente</button>
+  
 </header>
 
 <style>
@@ -1027,7 +1027,7 @@ function renderDoc(){const q=$('dF').value.trim().toLowerCase();const r=HIST.fil
   const est=new Set(r.map(h=>h.n)).size,apr=r.filter(h=>h.ok).length,prom=r.length?Math.round(r.reduce((a,h)=>a+p500(h),0)/r.length):0;
   $('dK').innerHTML=[['Estudiantes',est],['Prácticas',r.length],['Aprobadas',apr],['Promedio',prom]].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
   $('dT').innerHTML=r.length?r.map(h=>`<tr><td>${esc(h.d)}</td><td>${esc(h.n)}</td><td>${esc(h.g)}</td><td>${esc(h.et)}</td><td>${esc(h.lv||'')}</td><td>${esc(h.teo||'')}</td><td>${p500(h)}</td><td class="${h.ok?'ok':'no'}">${h.ok?'Aprobado':'No aprobado'}</td><td title="${esc(h.f.join(' · '))}">${h.f.length}</td></tr>`).join(''):'<tr><td colspan="9">Aún no hay prácticas registradas.</td></tr>';}
-$('bDoc').onclick=()=>{if(mode==='play'&&ex&&!ex.over){toast('Termine o salga de la práctica para abrir el panel');return;}if(SES){panelOnline();return;}renderDoc();show('doc');};
+if($('bDoc'))$('bDoc').onclick=()=>{if(mode==='play'&&ex&&!ex.over){toast('Termine o salga de la práctica para abrir el panel');return;}if(SES){panelOnline();return;}renderDoc();show('doc');};
 $('dF').oninput=renderDoc;$('dBack').onclick=()=>show('doc',false);
 $('dCsv').onclick=async()=>{const rows=[['Fecha','Estudiante','Grupo','Práctica','Nivel','Teoría','Puntaje','Resultado','Faltas']].concat(HIST.map(h=>[h.d,h.n,h.g,h.et,h.lv||'',h.teo||'',h.p,h.ok?'Aprobado':'No aprobado',h.f.join(' | ')]));
   const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);toast('CSV copiado: péguelo en una hoja de cálculo');}catch(e){toast('No se pudo copiar en este navegador');}};
@@ -1095,7 +1095,7 @@ function heroOnline(){
     box.innerHTML=`<div class="row" style="margin:0 0 6px"><button class="pri" id="bIng">Ingresar</button><button id="bReg">Crear cuenta</button></div>
       <p class="note" style="margin:6px 0 0">Ingrese a su cuenta o cree una nueva para empezar a entrenar.</p>`;
     $('bIng').onclick=()=>ingreso();$('bReg').onclick=registro;}
-  $('bDoc').classList.add('hid');}
+  if($('bDoc'))$('bDoc').classList.add('hid');}
 /* Solo se practica con cuenta activa */
 function puedePracticar(){if(!ONLINE)return true;
   if(!SES){toast('Para practicar ingrese o cree su cuenta','h');registro();return false;}
