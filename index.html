@@ -654,9 +654,9 @@ function loopSound(){
   if(!want){for(const k of ['eng','lift'])if(SND[k]){try{SND[k].o.stop();}catch(e){}SND[k]=null;}return;}
   if(!ac())return;
   const mk=(type,f,v,lp)=>{const o=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=lp;g.gain.value=v;o.connect(fl);fl.connect(g);g.connect(AC.destination);o.start();return {o,g};};
-  if(!SND.eng)SND.eng=mk('sawtooth',85,.09,900);
+  if(!SND.eng)SND.eng=mk('sawtooth',40,.05,320);
   if(!SND.lift)SND.lift=mk('triangle',190,0,900);
-  const t=AC.currentTime;SND.eng.o.frequency.setTargetAtTime(80+Math.abs(fk.v)*28+(inp.lift?25:0),t,.15);
+  const t=AC.currentTime;SND.eng.o.frequency.setTargetAtTime(38+Math.abs(fk.v)*16+(inp.lift?14:0),t,.15);
   SND.lift.g.gain.setTargetAtTime(inp.lift?.035:0,t,.08);SND.lift.o.frequency.setTargetAtTime(inp.lift>0?200:160,t,.1);}
 
 /* ---------- Física ---------- */
