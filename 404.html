@@ -667,6 +667,9 @@ function step(dt){
   let nv=s.v+a*dt;
   if((inp.brake||park||thr===0||Math.sign(thr)!==Math.sign(s.v))&&s.v!==0&&Math.sign(nv)!==Math.sign(s.v))nv=0;
   if(carry)nv=clamp(nv,-1.6,2.6);
+  // Posición de traslado: horquillas 10–30 cm del piso (o la carga levantada) y mástil inclinado atrás. Fuera de ella solo se permite maniobra lenta de aproximación (1,5 km/h)
+  const trasl=s.h>=.1&&s.h<=.3&&s.tilt>=2;
+  if(!trasl&&thr!==0&&!park){nv=clamp(nv,-.42,.42);if(Math.abs(s.v)>=.4)hint(s.h<.1?'Para avanzar suba las horquillas a 10–30 cm del piso (Subir, R) y lleve el mástil atrás (Q). Así solo puede maniobrar despacio':s.h>.3?'Para avanzar baje las horquillas a 10–30 cm del piso (Bajar, F) y lleve el mástil atrás (Q). Con horquillas altas solo puede maniobrar despacio':'Para avanzar lleve el mástil hacia atrás (Mástil atrás, Q). Así solo puede maniobrar despacio');}
   nv=clamp(nv,-2,3.3);
   s.steer+=clamp(inp.str*.85-s.steer,-1.8*dt,1.8*dt);
   // horquillas y mástil
@@ -891,7 +894,7 @@ function toast(t,k=''){const d=document.createElement('div');d.className='toast 
 function toggleBelt(){if(engine&&Math.abs(fk.v)>.1){toast('Deténgase antes de quitarse el cinturón');return;}belt=!belt;toast(belt?'Cinturón de seguridad puesto':'Se quitó el cinturón');updBtns();}
 function toggleEngine(){
   if(!engine){if(!belt)pen('llaveC','Encendió el equipo sin ponerse el cinturón',5,false,Infinity);if(!park)pen('llaveP','Encendió sin el freno de parqueo puesto',5,false,Infinity);
-    engine=true;hornRun=false;ac();beep(90,.5,.08,'sawtooth');toast('Equipo encendido. Toque la bocina y quite el freno de parqueo para arrancar');}
+    engine=true;hornRun=false;ac();beep(90,.5,.08,'sawtooth');toast('Equipo encendido. Antes de avanzar: suba las horquillas 10–30 cm (R), lleve el mástil atrás (Q), toque la bocina y quite el freno de parqueo');}
   else{if(Math.abs(fk.v)>.05||fk.h>.1)pen('apag','Apagó el equipo en movimiento o con las horquillas elevadas',5,false,Infinity);engine=false;toast('Equipo apagado');}
   updBtns();}
 function togglePark(){
