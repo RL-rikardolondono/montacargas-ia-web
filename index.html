@@ -82,8 +82,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <section id="inicio">
   <div class="wrap">
     <div class="glass hero">
-      <h1>Aprenda a operar el montacargas sin riesgo</h1>
-      <p>Doce prácticas en 3D con las reglas de seguridad de una bodega real, examen teórico corto antes de cada una y vista desde la cabina del operador. Cada práctica se califica sobre 500 y al final se promedian: se aprueba con 300.</p>
+      <h1>Domine el montacargas antes de subirse a uno</h1>
+      <p>Entrene en una bodega 3D tan real como el trabajo: cargue, apile y maniobre desde la cabina, equivóquese aquí y no en la vida real, y llegue al equipo con la confianza de un operador experimentado. 12 prácticas progresivas, calificación profesional y constancia verificable.</p>
       <label for="nom">Nombre del estudiante</label>
       <input id="nom" autocomplete="name" placeholder="Nombre y apellido">
       <label for="gru">Grupo o curso</label>
@@ -91,7 +91,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
       <label>Nivel</label>
       <div class="seg" id="niv"></div>
       <p class="note" id="nivTxt"></p>
-      <p class="note">Versión de prueba: los resultados se guardan en este navegador.</p>
+      <p class="note" id="notaLocal">Los resultados se guardan en este navegador.</p>
     </div>
     <div><div id="lista"></div></div>
   </div>
@@ -1058,6 +1058,7 @@ const oculto=c=>c.replace(/^(.{2}).*(@.*)$/,(m,a,b)=>a+'••••••'+b);
 function heroOnline(){
   const h=document.querySelector('#inicio .hero');if(!h)return;
   let box=$('cuentaBox');if(!box){box=document.createElement('div');box.id='cuentaBox';h.insertBefore(box,h.querySelector('label'));}
+  if($('notaLocal'))$('notaLocal').style.display='none';
   for(const id of ['nom','gru'])$(id).closest?'':'';
   const showLocal=!SES;
   for(const el of [$('nom'),$('gru'),...h.querySelectorAll('label')].filter(Boolean)){if(el.textContent==='Nivel')continue;if(el.tagName==='LABEL'&&el.textContent==='Nivel')continue;}
@@ -1069,7 +1070,7 @@ function heroOnline(){
     $('bSalir').onclick=()=>salir();if($('bPanel'))$('bPanel').onclick=panelOnline;if($('bConf'))$('bConf').onclick=()=>confirmarCorreo();
   }else{
     box.innerHTML=`<div class="row" style="margin:0 0 6px"><button class="pri" id="bIng">Ingresar</button><button id="bReg">Crear cuenta</button></div>
-      <p class="note" style="margin:6px 0 0">Para hacer las prácticas ingrese con su cuenta o cree una. Al confirmar el correo de su cuenta recibe 10 minutos de prueba gratis. Luego se paga $5.000 por hora de uso, contada desde que entra con su cuenta, como el alquiler de un equipo real.</p>`;
+      <p class="note" style="margin:6px 0 0">Para hacer las prácticas ingrese con su cuenta o cree una.</p>`;
     $('bIng').onclick=()=>ingreso();$('bReg').onclick=registro;}
   $('bDoc').classList.add('hid');}
 /* Solo se practica con cuenta activa */
