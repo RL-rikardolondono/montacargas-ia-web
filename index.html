@@ -23,6 +23,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac2);outline-of
 .hid{display:none!important}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#bVista.vistaBtn{border-color:#f5c518;box-shadow:0 0 0 2px rgba(245,197,24,.35)}#bVista.vistaBtn span{color:#f5c518;font-weight:700}
 </style>
 </head>
 <body>
@@ -136,7 +137,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
     <button id="bLlave" aria-label="Encender o apagar"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>Llave</button>
     <button id="bCint" aria-label="Cinturón"><svg class="i" viewBox="0 0 24 24"><path d="M6 3l12 18M4 12h16"/><rect x="9" y="10" width="6" height="4" rx="1"/></svg>Cinturón</button>
     <button id="bPark" aria-label="Freno de parqueo"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 16V8h3a2.5 2.5 0 010 5h-3"/></svg>Parqueo</button>
-    <button id="bVista" aria-label="Cambiar vista"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="vN">Seguir</span></button>
+    <button id="bVista" class="vistaBtn" aria-label="Cambiar vista: afuera, cabina o arriba"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="vN">Ver cabina</span></button>
     <button id="bSon" aria-label="Sonido" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9a4 4 0 010 6"/></svg>Sonido</button>
     <button id="bRei" aria-label="Reiniciar"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H7"/><path d="M8 1L5 4l3 3"/></svg>Reiniciar</button>
     <button id="bFin" aria-label="Terminar"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Terminar</button>
@@ -204,7 +205,7 @@ kbd{font:600 12px/1 "Public Sans";padding:3px 6px;border-radius:6px;background:#
     <tr><td>Avanzar / retroceder · girar</td><td><kbd>W</kbd> <kbd>S</kbd> · <kbd>A</kbd> <kbd>D</kbd> o flechas</td></tr>
     <tr><td>Subir / bajar horquillas</td><td><kbd>R</kbd> <kbd>F</kbd></td></tr>
     <tr><td>Mástil atrás / adelante</td><td><kbd>Q</kbd> <kbd>E</kbd></td></tr>
-    <tr><td>Freno · Bocina · Cinturón · Vista</td><td><kbd>Espacio</kbd> <kbd>H</kbd> <kbd>C</kbd> <kbd>V</kbd></td></tr>
+    <tr><td>Freno · Bocina · Cinturón · Cambiar vista (afuera / cabina / arriba)</td><td><kbd>Espacio</kbd> <kbd>H</kbd> <kbd>C</kbd> <kbd>V</kbd></td></tr>
     <tr><td>Celular</td><td>Palanca circular para manejar y botones a la derecha</td></tr>
     <tr><td>Control de juego</td><td>Palanca izquierda: manejo · derecha: horquillas y mástil · A bocina · B freno · X cinturón · Y vista</td></tr>
   </tbody></table></details>
@@ -897,8 +898,8 @@ function togglePark(){
   if(park){if(!engine){toast('Primero encienda el equipo (llave)');return;}if(!hornRun)pen('boc0','No tocó la bocina antes de arrancar',3,false,Infinity);park=false;toast('Freno de parqueo quitado');}
   else{if(Math.abs(fk.v)>.3)pen('parkM','Puso el freno de parqueo en movimiento',5,false,6);park=true;toast('Freno de parqueo puesto');}
   updBtns();}
-const VN=['Seguir','Cabina','Aérea'];
-function nextView(){view=(view+1)%3;cabYaw=0;cabPitch=-.22;lookBack=0;$('vN').textContent=VN[view];toast(view===1?'Vista del operador. Arrastre la pantalla para mirar alrededor; al retroceder mira hacia atrás':view===0?'Vista de seguimiento':'Vista aérea','h');}
+const VN=['Ver cabina','Ver de arriba','Ver de afuera'];
+function nextView(){view=(view+1)%3;cabYaw=0;cabPitch=-.22;lookBack=0;$('vN').textContent=VN[view];toast(view===1?'Ahora ve desde la cabina, como el operador. Arrastre la pantalla para mirar alrededor':view===0?'Ahora ve el montacargas desde afuera':'Ahora ve desde arriba','h');}
 const show=(id,on=true)=>$(id).classList.toggle('hid',!on);
 const coarse=matchMedia('(pointer:coarse)').matches;
 
@@ -949,7 +950,7 @@ function start(){show('dIntro',false);const e=EJ[cur];setup(e.id);ex.teo=QS?`${Q
   if(e.id==='insp'){mode='insp';inspStart();return;}
   ex.tt=`${cur+1}. ${e.t}`;playUI(ex.tt,(RUTA[e.id]?'Haga el recorrido por los puntos numerados (azules sin carga, ámbar con la carga). ':'')+e.d);toast('Para arrancar: cinturón, llave, bocina y quitar el freno de parqueo');}
 function startLibre(){if(!puedePracticar())return;setup('libre');show('inicio',false);show('bInicio');playUI('Práctica libre','Toda la bodega sin calificación: estantería, camión, rampa, conos y peatón. Las faltas solo se avisan.');}
-function playUI(t,d){mode='play';view=0;$('vN').textContent=VN[0];$('objT').textContent=t;$('objD').textContent=d;$('ttl').classList.toggle('min',innerWidth<700);show('hud');show('tc',true);$('tc').classList.toggle('pc',!coarse);hud();updBtns();}
+function playUI(t,d){mode='play';view=0;$('vN').textContent=VN[0];$('objT').textContent=t;$('objD').textContent=d;$('ttl').classList.toggle('min',innerWidth<700);show('hud');show('tc',true);$('tc').classList.toggle('pc',!coarse);hud();updBtns();setTimeout(()=>{if(mode==='play'&&view===0)toast('Para ver desde la cabina toque el botón amarillo «Ver cabina» (a la derecha) o la tecla V','h');},2500);}
 $('ttl').onclick=()=>$('ttl').classList.toggle('min');
 function toInicio(){mode='inicio';for(const id of ['hud','tc','res','cert','insp','dIntro','doc','quiz','repBar'])show(id,false);show('inicio');show('bInicio',false);setup('inicio');ex=null;lista();}
 
